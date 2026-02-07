@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>ARMY Fun Zone 💜</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #7b2ff7, #f107a3);
+      color: white;
+      text-align: center;
+    }
+    .container {
+      padding: 20px;
+    }
+    h1, h2 {
+      margin-bottom: 10px;
+    }
+    iframe {
+      width: 100%;
+      max-width: 350px;
+      height: 200px;
+      border-radius: 15px;
+      margin: 15px 0;
+    }
+    button {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 25px;
+      background: #fff;
+      color: #7b2ff7;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 10px;
+    }
+    button:hover { transform: scale(1.05); }
+
+    /* Photocard */
+    .card {
+      margin-top: 20px;
+    }
+    .card img {
+      width: 150px;
+      border-radius: 15px;
+      box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+    }
+
+    /* Collection */
+    .collection {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 20px;
+    }
+    .collection img {
+      width: 80px;
+      border-radius: 10px;
+      opacity: 0.4;
+    }
+    .unlocked { opacity: 1 !important; }
+
+    /* Puzzle */
+    #puzzle { display:flex; flex-wrap:wrap; width:600px; margin: 20px auto; }
+    #puzzle div { border:1px solid white; box-sizing:border-box; cursor:pointer; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1>💜 Welcome to ARMY Fun Zone 💜</h1>
+  <p>Watch the video and unlock a photocard!</p>
+
+  <!-- BTS VIDEO -->
+  <iframe 
+    src="https://www.youtube.com/embed/gdZLi9oWNZg"
+    allowfullscreen>
+  </iframe>
+  <br>
+  <button onclick="unlockCard()">I finished watching 💜</button>
+
+  <!-- Unlocked Card -->
+  <div class="card" id="card"></div>
+
+  <!-- Collection -->
+  <h2>📦 My Collection</h2>
+  <div class="collection" id="collection"></div>
+
+  <!-- Puzzle Section -->
+  <h2>🧩 BTS Ultimate Puzzle (12x12)</h2>
+  <p>Click two pieces to swap them and complete the image!</p>
+  <div id="puzzle"></div>
+  <button onclick="shufflePuzzle()">Shuffle Puzzle</button>
+  <p id="puzzleMessage"></p>
+</div>
+
+<script>
+  // MEMBERS PHOTOCARDS
+  const members = [
+    {name:"RM", img:"rm.jpg"},
+    {name:"Jin", img:"jin.jpg"},
+    {name:"SUGA", img:"suga.jpg"},
+    {name:"j-hope", img:"jhope.jpg"},
+    {name:"Jimin", img:"jimin.jpg"},
+    {name:"V", img:"v.jpg"},
+    {name:"Jungkook", img:"jk.jpg"}
+  ];
+
+  let collection = JSON.parse(localStorage.getItem("collection")) || [];
+
+  // Unlock photocard after watching video
+  function unlockCard() {
+    const random = members[Math.floor(Math.random() * members.length)];
+    if (!collection.includes(random.name)) {
+      collection.push(random.name);
+      localStorage.setItem("collection", JSON.stringify(collection));
+    }
+    document.getElementById("card").innerHTML = `
+      <h3>You unlocked ${random.name}! 💜</h3>
+      <img src="images/${random.img}">
+    `;
+    renderCollection();
+  }
+
+  function renderCollection() {
+    const col = document.getElementById("collection");
+    col.innerHTML = "";
+    members.forEach(m => {
+      const img = document.createElement("img");
+      img.src = `images/${m.img}`;
+      if(collection.includes(m.name)) img.classList.add("unlocked");
+      col.appendChild(img);
+    });
+  }
+
+  renderCollection();
+
+  // 12x12 Puzzle
+  const puzzleContainer = document.getElementById('puzzle');
+  const puzzleMessage = document.getElementById('puzzleMessage');
+  const puzzleSize = 12;
+  let pieces = [];
+  let firstPick = null;
+
+  function createPuzzle(){
+    pieces = [];
+    puzzleContainer.innerHTML = '';
+    const pieceSize = 600 / puzzleSize;
+    for(let i=0;i<puzzleSize*puzzleSize;i++){
+      const piece = document.createElement('div');
+      piece.style.width = pieceSize+'px';
+      piece.style.height = pieceSize+'px';
+      piece.style.backgroundImage = 'url("images/puzzle.jpg")'; // your puzzle image
+      piece.style.backgroundSize = '600px 600px';
+      piece.style.backgroundPosition = `-${(i%puzzleSize)*pieceSize}px -${Math.floor(i/puzzleSize)*pieceSize}px`;
+      piece.dataset.index = i;
+      piece.addEventListener('click', pieceClick);
+      pieces.push(piece);
+      puzzleContainer.appendChild(piece);
+    }
+  }
+
+  function pieceClick(e){
+    if(!firstPick){
+      firstPick = e.target;
+      firstPick.style.border = '2px solid yellow';
+    } else {
+      let temp = firstPick.style.backgroundPosition;
+      firstPick.style.backgroundPosition = e.target.style.backgroundPosition;
+      e.target.style.backgroundPosition = temp;
+      firstPick.style.border = '1px solid white';
+      firstPick = null;
+      checkPuzzle();
+    }
+  }
+
+  function shufflePuzzle(){
+    const pieceSize = 600 / puzzleSize;
+    for(let i=pieces.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      let temp = pieces[i].style.backgroundPosition;
+      pieces[i].style.backgroundPosition = pieces[j].style.backgroundPosition;
+      pieces[j].style.backgroundPosition = temp;
+    }
+    puzzleMessage.innerText = '';
+  }
+
+  function checkPuzzle(){
+    const pieceSize = 600 / puzzleSize;
+    for(let i=0;i<pieces.length;i++){
+      if(pieces[i].style.backgroundPosition !== `-${(i%puzzleSize)*pieceSize}px -${Math.floor(i/puzzleSize)*pieceSize}px`){
+        return;
+      }
+    }
+    puzzleMessage.innerText = '🎉 You solved it! 💜';
+
+    // Unlock a photocard after puzzle
+    const random = members[Math.floor(Math.random() * members.length)];
+    if (!collection.includes(random.name)) {
+      collection.push(random.name);
+      localStorage.setItem("collection", JSON.stringify(collection));
+    }
+    document.getElementById("card").innerHTML = `
+      <h3>You unlocked ${random.name} 💜</h3>
+      <img src="images/${random.img}">
+    `;
+    renderCollection();
+  }
+
+  createPuzzle();
+  shufflePuzzle();
+</script>
+
+</body>
+</html>
